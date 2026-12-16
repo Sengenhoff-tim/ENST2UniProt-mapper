@@ -20,8 +20,10 @@ pub(super) fn alternative_products_cc(ap: &AlternativeProducts) -> String {
         ap.isoforms.len()
     ));
 
+    // UniProt ends the comment with `;` as well. ProtGraph splits this block
+    // on `;`, so without it the comment would swallow the next `Name=`.
     for note in &ap.notes {
-        lines.push(format!("CC         Comment={}", note));
+        lines.push(format!("CC         Comment={};", note));
     }
 
     for iso in &ap.isoforms {

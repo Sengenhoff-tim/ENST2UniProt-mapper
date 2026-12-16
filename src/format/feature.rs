@@ -13,7 +13,7 @@ pub(super) fn var_seq_ft_lines(feature: &Feature, entry: &UniProtEntry) -> Optio
     let mut lines = Vec::new();
     lines.push(format_ft_position_line("VAR_SEQ", &None, begin, end));
 
-    let desc = feature.description.as_deref().unwrap_or("");
+    let desc = flat_file_isoform_note(feature.description.as_deref().unwrap_or(""));
     let orig = feature.original.as_deref().unwrap_or("");
     let note = match feature.variations.first() {
         Some(alt_seq) if desc.is_empty() => format!("{} -> {}", orig, alt_seq),
@@ -40,6 +40,19 @@ pub(super) fn var_seq_ft_lines(feature: &Feature, entry: &UniProtEntry) -> Optio
     }
 
     Some(lines)
+}
+
+/// Converts the XML splice variant description to the flat file form:
+/// `In isoform 2 and isoform 3.` -> `in isoform 2 and isoform 3`. Tools that
+/// parse the flat file (e.g. protgraph) look up the text between `(in ` and
+/// `)` as isoform names, so a trailing `.` breaks the lookup. Isoform names
+/// themselves are left unchanged.
+fn flat_file_isoform_note(desc: &str) -> String {
+    let desc = desc.trim().trim_end_matches('.');
+    match desc.strip_prefix("In ") {
+        Some(rest) => format!("in {}", rest),
+        None => desc.to_string(),
+    }
 }
 
 impl Variant {

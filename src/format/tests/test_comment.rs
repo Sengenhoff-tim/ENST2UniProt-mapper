@@ -9,7 +9,7 @@ fn renders_the_alternative_products_block() {
         alternative_products_cc(&ap),
         "CC   -!- ALTERNATIVE PRODUCTS:\n\
          CC       Event=Alternative splicing; Named isoforms=3;\n\
-         CC         Comment=Additional isoforms seem to exist.\n\
+         CC         Comment=Additional isoforms seem to exist.;\n\
          CC       Name=1;\n\
          CC         IsoId=P99999-1; Sequence=Displayed;\n\
          CC       Name=2; Synonyms=Beta;\n\

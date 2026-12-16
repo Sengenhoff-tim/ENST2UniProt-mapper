@@ -66,8 +66,8 @@ pub(crate) fn rich_entry_xml(accession: &str) -> String {
   <dbReference type="Ensembl" id="ENST00000000002.1"><molecule id="{accession}-2"/></dbReference>
   <dbReference type="Ensembl" id="ENST00000000003.1"/>
   <dbReference type="PDB" id="1ABC"/>
-  <feature type="splice variant" id="VSP_000001" description="in isoform 2" evidence="1"><original>CD</original><variation>W</variation><location><begin position="2"/><end position="3"/></location></feature>
-  <feature type="splice variant" id="VSP_000002" description="in isoform 2"><location><begin position="18"/><end position="20"/></location></feature>
+  <feature type="splice variant" id="VSP_000001" description="In isoform 2." evidence="1"><original>CD</original><variation>W</variation><location><begin position="2"/><end position="3"/></location></feature>
+  <feature type="splice variant" id="VSP_000002" description="In isoform 2 and isoform Short."><location><begin position="18"/><end position="20"/></location></feature>
   <feature type="sequence variant" id="VAR_000001" description="in dbSNP:rs1"><original>K</original><variation>E</variation><location><position position="9"/></location></feature>
   <feature type="sequence variant" id="VAR_000002"><original>G</original><variation>A</variation><location sequence="{accession}-2"><position position="5"/></location></feature>
   <feature type="site" description="Cleavage"><location><position position="4"/></location></feature>

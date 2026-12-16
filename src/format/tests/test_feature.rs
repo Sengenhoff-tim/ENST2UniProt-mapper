@@ -25,7 +25,7 @@ fn var_seq_deletion_is_missing() {
         lines,
         [
             "FT   VAR_SEQ         18..20",
-            "FT                   /note=\"Missing (in isoform 2)\"",
+            "FT                   /note=\"Missing (in isoform 2 and isoform Short)\"",
             "FT                   /id=\"VSP_000002\"",
         ]
     );
