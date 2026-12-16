@@ -39,8 +39,13 @@ pub(crate) fn format_entry(
         }
     }
 
-    // VARIANT features
-    for variant in variants {
+    // VARIANT features, sorted by start position: ProtGraph applies them in
+    // file order, and a deletion only copies the qualifiers of a variant
+    // directly after it if that variant came first (else its count of
+    // variants on that path is too low).
+    let mut sorted: Vec<&Variant> = variants.iter().collect();
+    sorted.sort_by_key(|v| (v.begin, v.end));
+    for variant in sorted {
         ft_lines.extend(variant.ft_lines());
     }
 
