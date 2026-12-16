@@ -46,7 +46,7 @@ fn reads_feature_details() {
     assert_eq!((vsp1.begin, vsp1.end), (Some(2), Some(3)));
     assert_eq!(vsp1.original.as_deref(), Some("CD"));
     assert_eq!(vsp1.variations, ["W"]);
-    assert_eq!(vsp1.description.as_deref(), Some("in isoform 2"));
+    assert_eq!(vsp1.description.as_deref(), Some("In isoform 2."));
     assert_eq!(vsp1.evidence_keys, ["1"]);
 
     let vsp2 = &entry.features[1];
