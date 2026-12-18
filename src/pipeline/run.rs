@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
@@ -49,10 +49,6 @@ pub(crate) struct RunOptions {
 pub(crate) async fn run(opts: RunOptions) -> Result<()> {
     let retry_config = &opts.retry_config;
     warn_about_missing_inputs(&opts);
-    let mut out: Box<dyn Write> =
-        Box::new(File::create(&opts.output).with_context(|| {
-            format!("failed to create output file '{}'", opts.output.display())
-        })?);
 
     // 1. Parse inputs; a missing input counts as empty
     let mut accessions: Vec<UniProtCanonId> = match &opts.ensure_accessions {
@@ -117,28 +113,65 @@ pub(crate) async fn run(opts: RunOptions) -> Result<()> {
         uniprot_variants_enabled: opts.uniprot_variants_enabled,
     };
 
+    // The output is created only now, once every input has been read and every
+    // entry loaded, and the entries go into a temporary file next to it that is
+    // renamed into place once all of them are written: a run that fails from
+    // here on cannot destroy the previous result at `--output`.
+    let temp_output = temporary_output_path(&opts.output);
+    let mut out: Box<dyn Write> =
+        Box::new(File::create(&temp_output).with_context(|| {
+            format!("failed to create output file '{}'", opts.output.display())
+        })?);
+
     // async not strictly required: kept to potentially re-enable ebi variant fetching
-    let consumed_ensts = process_entries(&mut *out, uniprot_entries.into_vec(), ctx).await?;
+    let written = async {
+        let consumed_ensts = process_entries(&mut *out, uniprot_entries.into_vec(), ctx).await?;
 
-    // 5. Sample-variant ENSTs not consumed by any UniProt entry → synthetic
-    //    entries from the Ensembl FASTA, then the API if enabled. Nothing the
-    //    id mapping ties to an excluded accession is included.
-    let unmapped_enst_ids = ensembl_fallback_candidates(
-        sample_variants.keys(),
-        &id_mapping,
-        &consumed_ensts,
-        &excluded,
-    );
+        // 5. Sample-variant ENSTs not consumed by any UniProt entry → synthetic
+        //    entries from the Ensembl FASTA, then the API if enabled. Nothing the
+        //    id mapping ties only to excluded accessions is included.
+        let unmapped_enst_ids = ensembl_fallback_candidates(
+            sample_variants.keys(),
+            &id_mapping,
+            &consumed_ensts,
+            &excluded,
+        );
 
-    handle_unmapped_transcripts(
-        &mut *out,
-        unmapped_enst_ids,
-        &sample_variants,
-        opts.ensembl_fasta.as_deref(),
-        opts.ensembl_api_fallback,
-        retry_config,
-    )
-    .await
+        handle_unmapped_transcripts(
+            &mut *out,
+            unmapped_enst_ids,
+            &sample_variants,
+            opts.ensembl_fasta.as_deref(),
+            opts.ensembl_api_fallback,
+            retry_config,
+        )
+        .await
+    }
+    .await;
+
+    // `File` is unbuffered, so everything written above is already in the file;
+    // dropping closes it before it is renamed.
+    drop(out);
+    match written {
+        Ok(()) => fs::rename(&temp_output, &opts.output)
+            .with_context(|| format!("failed to write output file '{}'", opts.output.display())),
+        Err(e) => {
+            // The run failed: discard the half-written file rather than rename
+            // it over whatever `--output` held before.
+            let _ = fs::remove_file(&temp_output);
+            Err(e)
+        }
+    }
+}
+
+/// Path of the temporary file the output is built in before being renamed into
+/// place: in the same directory as `output`, so the rename stays within one
+/// filesystem, and suffixed with the process id, so that concurrent runs
+/// writing to the same `--output` do not share one temporary file.
+fn temporary_output_path(output: &Path) -> PathBuf {
+    let mut path = output.as_os_str().to_os_string();
+    path.push(format!(".{}.tmp", std::process::id()));
+    PathBuf::from(path)
 }
 
 /// Warns once per missing input, so a run that writes little or nothing

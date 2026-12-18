@@ -81,3 +81,22 @@ fn reads_gzipped_files() {
 fn missing_file_is_an_error() {
     assert!(parse_idmapping(Path::new("/nonexistent/idmapping.dat")).is_err());
 }
+
+#[test]
+fn rejects_idmapping_lines_with_invalid_accessions() {
+    let mapping = parse(
+        "P1 OR database:cc\tEnsembl_TRS\tENST1.1\n\
+         P2\tEnsembl_TRS\tENST1.1\n",
+    );
+    assert_eq!(accessions_of(&mapping, "ENST1"), ["P2"]);
+}
+
+#[test]
+fn maps_valid_accessions_including_isoforms() {
+    let mapping = parse(
+        "P62258-2\tEnsembl_TRS\tENST00000571732.5\n\
+         Q9Y6K9\tEnsembl_TRS\tENST2.1\n",
+    );
+    assert_eq!(accessions_of(&mapping, "ENST00000571732"), ["P62258"]);
+    assert_eq!(accessions_of(&mapping, "ENST2"), ["Q9Y6K9"]);
+}

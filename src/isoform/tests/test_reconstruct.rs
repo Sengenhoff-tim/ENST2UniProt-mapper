@@ -24,6 +24,17 @@ fn described_isoform_applies_its_vsp_features() {
 }
 
 #[test]
+fn described_isoform_with_a_duplicated_vsp_applies_it_once() {
+    // F-004: a repeated vsp_id resolves to the same feature; it must be
+    // deduplicated and applied once, not twice (which corrupts the sequence).
+    let seq = reconstruct(&isoform(
+        IsoformSequenceType::Described,
+        &["VSP_000001", "VSP_000001"],
+    ));
+    assert_eq!(seq.unwrap().as_str(), "AWEFGHIKLMNPQRSTVWY");
+}
+
+#[test]
 fn described_isoform_with_unknown_or_no_vsp_is_skipped() {
     assert!(
         reconstruct(&isoform(

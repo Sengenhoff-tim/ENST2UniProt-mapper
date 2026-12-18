@@ -1,4 +1,4 @@
-use crate::shared_types::{EnsemblId, Sequence};
+use crate::shared_types::{EnsemblId, Sequence, is_single_byte};
 use crate::util::{RetryConfig, http_status_error, with_retries};
 
 use super::sequence::strip_stop_codon;
@@ -99,6 +99,15 @@ pub(crate) async fn fetch_ensembl_sequences(
                 continue;
             }
             let seq = strip_stop_codon(&record.query, record.seq);
+            if !is_single_byte(&seq) {
+                tracing::warn!(
+                    enst = record.query.as_str(),
+                    rejected = true,
+                    "sequence for {} contains non-ASCII characters; skipping",
+                    record.query
+                );
+                continue;
+            }
             sequences.insert(record.query, Sequence::new(seq));
         }
     }

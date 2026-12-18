@@ -36,6 +36,22 @@ fn rejects_an_original_that_does_not_match() {
 }
 
 #[test]
+fn rejects_a_variation_that_is_not_ascii() {
+    // 'é' is two bytes: splicing it in would leave the reconstructed isoform
+    // sequence with byte offsets that disagree with residue counts.
+    let err = apply(&[feature(
+        SpliceVariant,
+        "VSP_1",
+        2,
+        3,
+        Some("CD"),
+        &["W\u{e9}"],
+    )])
+    .unwrap_err();
+    assert!(err.to_string().contains("non-ASCII"), "{err}");
+}
+
+#[test]
 fn rejects_out_of_range_and_unknown_positions() {
     assert!(apply(&[feature(SpliceVariant, "VSP_1", 0, 1, None, &[])]).is_err());
     assert!(apply(&[feature(SpliceVariant, "VSP_1", 19, 21, None, &[])]).is_err());
@@ -44,4 +60,49 @@ fn rejects_out_of_range_and_unknown_positions() {
     let mut unknown = feature(SpliceVariant, "VSP_1", 1, 1, None, &[]);
     unknown.begin = None;
     assert!(apply(&[unknown]).is_err());
+}
+
+#[test]
+fn rejects_overlapping_features() {
+    // F-004: two deletions whose ranges overlap must be rejected. Applied to
+    // the already-mutated sequence they silently remove the wrong residues.
+    let err = apply(&[
+        feature(SpliceVariant, "VSP_1", 12, 14, None, &[]),
+        feature(SpliceVariant, "VSP_2", 10, 15, None, &[]),
+    ])
+    .unwrap_err();
+    assert!(err.to_string().contains("overlap"), "{err}");
+}
+
+#[test]
+fn rejects_a_feature_that_overlaps_an_earlier_one_regardless_of_order() {
+    // The same overlap, given in the opposite input order, must also be caught.
+    let err = apply(&[
+        feature(SpliceVariant, "VSP_2", 10, 15, None, &[]),
+        feature(SpliceVariant, "VSP_1", 12, 14, None, &[]),
+    ])
+    .unwrap_err();
+    assert!(err.to_string().contains("overlap"), "{err}");
+}
+
+#[test]
+fn rejects_the_same_feature_applied_twice() {
+    // F-004: a duplicated vsp_id resolves to the same feature twice; applying
+    // it twice corrupts the sequence, so it must be rejected.
+    let f = feature(SpliceVariant, "VSP_1", 5, 6, None, &[]);
+    let err = apply(&[f.clone(), f.clone()]).unwrap_err();
+    assert!(err.to_string().contains("overlap"), "{err}");
+}
+
+#[test]
+fn accepts_adjacent_but_disjoint_features() {
+    // Guard: features that merely touch (one ends where the next begins) are
+    // disjoint and must still be applied.
+    let seq = apply(&[
+        feature(SpliceVariant, "VSP_1", 5, 9, None, &[]),
+        feature(SpliceVariant, "VSP_2", 10, 14, None, &[]),
+    ])
+    .unwrap();
+    // removes positions 5..=9 (FGHIK) and 10..=14 (LMNPQ) -> ACDE + RSTVWY
+    assert_eq!(seq, "ACDERSTVWY");
 }

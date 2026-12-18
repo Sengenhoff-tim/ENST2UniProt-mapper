@@ -45,6 +45,18 @@ impl UniProtId {
     }
 }
 
+/// Whether `s` is a syntactically valid UniProt accession: non-empty and built
+/// only from ASCII letters, digits and `-` (the isoform separator).
+///
+/// Accessions are read from user-supplied files and later interpolated into the
+/// query string of a UniProt REST URL (`uniprot::batch::build_uniprot_stream_url`),
+/// where characters such as space, `&`, `+`, `:`, `(`, `)` or `#` would inject or
+/// truncate the query. Callers validate every accession they read and reject the
+/// rest instead of passing them on.
+pub(crate) fn is_valid_accession(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
 #[cfg(test)]
 #[path = "tests/test_uniprot_id.rs"]
 mod tests;

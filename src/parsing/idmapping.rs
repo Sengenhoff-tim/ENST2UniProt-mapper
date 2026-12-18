@@ -4,7 +4,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use crate::shared_types::{EnsemblId, UniProtCanonId, UniProtId};
+use crate::shared_types::{EnsemblId, UniProtCanonId, UniProtId, is_valid_accession};
 use crate::util::open_maybe_gz;
 
 use super::log::{Stage, log_line_rejection};
@@ -46,6 +46,15 @@ pub(crate) fn parse_idmapping(path: &Path) -> Result<HashMap<EnsemblId, Vec<UniP
         };
 
         if id_type != ENSEMBL_TRANSCRIPT_ID_TYPE {
+            continue;
+        }
+
+        if !is_valid_accession(uniprot_raw) {
+            log_line_rejection(
+                Stage::IdMapping,
+                &location(),
+                &format!("skipped, '{uniprot_raw}' is not a valid UniProt accession"),
+            );
             continue;
         }
 

@@ -54,3 +54,21 @@ fn ignores_headers_without_transcript_id() {
     assert_eq!(sequences.len(), 1);
     assert_eq!(sequences["ENST1"].as_str(), "MCCC");
 }
+
+#[test]
+fn skips_records_whose_sequence_is_not_ascii() {
+    // 'É' takes two bytes, so residue positions and byte offsets disagree.
+    let sequences = load(
+        ">ENST1.1\nMAC\u{c9}DE\n>ENST2.1\nMBBB\n",
+        &["ENST1", "ENST2"],
+    );
+    assert_eq!(sequences.len(), 1);
+    assert_eq!(sequences["ENST2"].as_str(), "MBBB");
+}
+
+#[test]
+fn keeps_records_made_of_every_amino_acid_code() {
+    let seq = "ACDEFGHIKLMNPQRSTVWYUOXBZJ";
+    let sequences = load(&format!(">ENST1.1\n{seq}\n"), &["ENST1"]);
+    assert_eq!(sequences["ENST1"].as_str(), seq);
+}

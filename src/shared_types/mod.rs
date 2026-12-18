@@ -11,5 +11,5 @@ mod sequence;
 mod uniprot_id;
 
 pub(crate) use ensembl_id::EnsemblId;
-pub(crate) use sequence::Sequence;
-pub(crate) use uniprot_id::{UniProtCanonId, UniProtId, UniProtIsoId};
+pub(crate) use sequence::{Sequence, is_single_byte};
+pub(crate) use uniprot_id::{UniProtCanonId, UniProtId, UniProtIsoId, is_valid_accession};
