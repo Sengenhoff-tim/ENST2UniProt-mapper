@@ -293,7 +293,6 @@ async fn an_unwritable_output_path_is_reported() {
     );
 }
 
-
 /// A minimal entry with an explicit sequence and one Ensembl cross-reference,
 /// so a sample variant can be routed onto it.
 fn entry_with_sequence(sequence: &str) -> String {
@@ -346,7 +345,6 @@ async fn an_ascii_sequence_of_the_same_shape_is_still_written() {
         "{out}"
     );
 }
-
 
 /// F-009 inputs, fully offline:
 /// - XML: P22222 (`xml_body` inserted; no cross-reference by default)

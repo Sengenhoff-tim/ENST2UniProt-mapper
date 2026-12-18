@@ -45,16 +45,47 @@ impl UniProtId {
     }
 }
 
-/// Whether `s` is a syntactically valid UniProt accession: non-empty and built
-/// only from ASCII letters, digits and `-` (the isoform separator).
+/// Whether `s` is a valid UniProt accession, optionally with an isoform
+/// suffix (`P04637`, `A0A023GPI8`, `P04637-2`).
+///
+/// Follows UniProt's accession format:
+/// `[OPQ][0-9][A-Z0-9]{3}[0-9]` or `[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2}`,
+/// plus `-<digits>` for an isoform.
 ///
 /// Accessions are read from user-supplied files and later interpolated into the
 /// query string of a UniProt REST URL (`uniprot::batch::build_uniprot_stream_url`),
-/// where characters such as space, `&`, `+`, `:`, `(`, `)` or `#` would inject or
-/// truncate the query. Callers validate every accession they read and reject the
-/// rest instead of passing them on.
+/// so anything else (spaces, `&`, `+`, `:`, `#`, ...) must be rejected before it
+/// gets there. Callers validate every accession they read and log the rest.
 pub(crate) fn is_valid_accession(s: &str) -> bool {
-    !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    let (base, isoform) = match s.split_once('-') {
+        Some((base, isoform)) => (base, Some(isoform)),
+        None => (s, None),
+    };
+    let isoform_ok = isoform.is_none_or(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    isoform_ok && is_valid_base_accession(base.as_bytes())
+}
+
+fn is_valid_base_accession(b: &[u8]) -> bool {
+    let upper_or_digit = |c: u8| c.is_ascii_uppercase() || c.is_ascii_digit();
+    match b {
+        // [OPQ][0-9][A-Z0-9]{3}[0-9]
+        [b'O' | b'P' | b'Q', d, rest @ .., last] if b.len() == 6 => {
+            d.is_ascii_digit() && rest.iter().all(|&c| upper_or_digit(c)) && last.is_ascii_digit()
+        }
+        // [A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2}
+        [first, d, blocks @ ..] if b.len() == 6 || b.len() == 10 => {
+            first.is_ascii_uppercase()
+                && !matches!(first, b'O' | b'P' | b'Q')
+                && d.is_ascii_digit()
+                && blocks.chunks(4).all(|block| {
+                    block[0].is_ascii_uppercase()
+                        && upper_or_digit(block[1])
+                        && upper_or_digit(block[2])
+                        && block[3].is_ascii_digit()
+                })
+        }
+        _ => false,
+    }
 }
 
 #[cfg(test)]

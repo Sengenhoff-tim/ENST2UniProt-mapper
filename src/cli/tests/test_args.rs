@@ -8,11 +8,10 @@ fn parse(extra: &[&str]) -> Cli {
 }
 
 #[test]
-fn defaults_keep_apis_and_ebi_off() {
+fn defaults_keep_apis_off() {
     let cli = parse(&[]);
     assert!(!cli.uniprot_api_fallback);
     assert!(!cli.ensembl_api_fallback);
-    assert!(!cli.ebi_variants);
     assert!(cli.include_uniprot_variants);
     assert_eq!(cli.log_dir.to_str(), Some("logs"));
     assert_eq!(cli.api_max_attempts, DEFAULT_MAX_ATTEMPTS);
@@ -23,15 +22,9 @@ fn boolean_options_work_as_bare_flags() {
     let cli = parse(&[
         "--uniprot-api-fallback",
         "--ensembl-api-fallback",
-        "--ebi-variants",
         "--include-uniprot-variants",
     ]);
-    assert!(
-        cli.uniprot_api_fallback
-            && cli.ensembl_api_fallback
-            && cli.ebi_variants
-            && cli.include_uniprot_variants
-    );
+    assert!(cli.uniprot_api_fallback && cli.ensembl_api_fallback && cli.include_uniprot_variants);
 }
 
 #[test]

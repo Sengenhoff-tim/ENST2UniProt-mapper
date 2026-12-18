@@ -7,9 +7,20 @@ use anyhow::{Result, anyhow};
 /// to avoid index drift from earlier substitutions/deletions, and must be
 /// pairwise disjoint; overlapping features are rejected rather than applied to
 /// an already-mutated sequence (which would silently corrupt the result).
+///
+/// Features describing the same edit (same range, `original` and replacement)
+/// are applied once, whatever their VSP ids: the same change listed under two
+/// names is one change, not an overlap.
 pub(super) fn apply_var_seq_features(canonical: &str, features: &[&Feature]) -> Result<String> {
     let mut sorted: Vec<&Feature> = features.to_vec();
-    sorted.sort_by_key(|f| std::cmp::Reverse(f.begin));
+    // Descending `begin`; the rest of the key only groups identical edits so
+    // that `dedup_by` sees them side by side.
+    sorted.sort_by(|a, b| {
+        b.begin
+            .cmp(&a.begin)
+            .then_with(|| edit_key(a).cmp(&edit_key(b)))
+    });
+    sorted.dedup_by(|a, b| a.begin == b.begin && edit_key(a) == edit_key(b));
 
     let mut seq = canonical.to_string();
 
@@ -80,6 +91,16 @@ pub(super) fn apply_var_seq_features(canonical: &str, features: &[&Feature]) -> 
     }
 
     Ok(seq)
+}
+
+/// What a feature does to the sequence, apart from its `begin`: two features
+/// with the same `begin` and key are the same edit.
+fn edit_key(f: &Feature) -> (Option<usize>, Option<&str>, Option<&str>) {
+    (
+        f.end,
+        f.original.as_deref(),
+        f.variations.first().map(String::as_str),
+    )
 }
 
 #[cfg(test)]

@@ -2,12 +2,10 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use tracing::{info, warn};
 
-//use crate::ebi::EBI_MAX_REQUESTS_PER_SECOND;
 use crate::parsing::{
     parse_accession_list, parse_exclude_list, parse_idmapping, parse_sample_variants,
 };
@@ -40,9 +38,7 @@ pub(crate) struct RunOptions {
     pub(crate) ensembl_fasta: Option<PathBuf>,
     /// Query the Ensembl API for transcripts missing from `ensembl_fasta`.
     pub(crate) ensembl_api_fallback: bool,
-    //pub(crate) source_types: Vec<String>,
     pub(crate) retry_config: RetryConfig,
-    //pub(crate) ebi_variants_enabled: bool,
     pub(crate) uniprot_variants_enabled: bool,
 }
 
@@ -100,16 +96,8 @@ pub(crate) async fn run(opts: RunOptions) -> Result<()> {
 
     // 4. One output entry per UniProt entry; each consumes the sample-variant
     //    ENSTs it cross-references.
-    let sample_variants = Arc::new(global_sample_variants);
     let ctx = EntryContext {
-        sample_variants: Arc::clone(&sample_variants),
-        /*
-        source_types: Arc::new(opts.source_types.clone()),
-        retry_config: *retry_config,
-        ebi_rate_limiter: RateLimiter::per_second(EBI_MAX_REQUESTS_PER_SECOND),
-        ebi_client: reqwest::Client::new(),
-        ebi_variants_enabled: opts.ebi_variants_enabled,
-        */
+        sample_variants: global_sample_variants,
         uniprot_variants_enabled: opts.uniprot_variants_enabled,
     };
 
@@ -123,15 +111,14 @@ pub(crate) async fn run(opts: RunOptions) -> Result<()> {
             format!("failed to create output file '{}'", opts.output.display())
         })?);
 
-    // async not strictly required: kept to potentially re-enable ebi variant fetching
     let written = async {
-        let consumed_ensts = process_entries(&mut *out, uniprot_entries.into_vec(), ctx).await?;
+        let consumed_ensts = process_entries(&mut *out, uniprot_entries.into_vec(), &ctx)?;
 
         // 5. Sample-variant ENSTs not consumed by any UniProt entry → synthetic
         //    entries from the Ensembl FASTA, then the API if enabled. Nothing the
         //    id mapping ties only to excluded accessions is included.
         let unmapped_enst_ids = ensembl_fallback_candidates(
-            sample_variants.keys(),
+            ctx.sample_variants.keys(),
             &id_mapping,
             &consumed_ensts,
             &excluded,
@@ -140,7 +127,7 @@ pub(crate) async fn run(opts: RunOptions) -> Result<()> {
         handle_unmapped_transcripts(
             &mut *out,
             unmapped_enst_ids,
-            &sample_variants,
+            &ctx.sample_variants,
             opts.ensembl_fasta.as_deref(),
             opts.ensembl_api_fallback,
             retry_config,

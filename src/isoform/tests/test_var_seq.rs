@@ -86,11 +86,34 @@ fn rejects_a_feature_that_overlaps_an_earlier_one_regardless_of_order() {
 }
 
 #[test]
-fn rejects_the_same_feature_applied_twice() {
+fn applies_the_same_feature_given_twice_once() {
     // F-004: a duplicated vsp_id resolves to the same feature twice; applying
-    // it twice corrupts the sequence, so it must be rejected.
+    // it twice would corrupt the sequence, so it is applied once.
     let f = feature(SpliceVariant, "VSP_1", 5, 6, None, &[]);
-    let err = apply(&[f.clone(), f.clone()]).unwrap_err();
+    let seq = apply(&[f.clone(), f.clone()]).unwrap();
+    // removes positions 5..=6 (FG) once
+    assert_eq!(seq, "ACDEHIKLMNPQRSTVWY");
+}
+
+#[test]
+fn applies_the_same_edit_under_different_ids_once() {
+    // The same change listed under two VSP ids is one change, not an overlap.
+    let seq = apply(&[
+        feature(SpliceVariant, "VSP_1", 2, 3, Some("CD"), &["W"]),
+        feature(SpliceVariant, "VSP_2", 2, 3, Some("CD"), &["W"]),
+    ])
+    .unwrap();
+    assert_eq!(seq, "AWEFGHIKLMNPQRSTVWY");
+}
+
+#[test]
+fn rejects_different_edits_of_the_same_range() {
+    // Same range, different replacement: neither can be picked safely.
+    let err = apply(&[
+        feature(SpliceVariant, "VSP_1", 2, 3, Some("CD"), &["W"]),
+        feature(SpliceVariant, "VSP_2", 2, 3, Some("CD"), &["Y"]),
+    ])
+    .unwrap_err();
     assert!(err.to_string().contains("overlap"), "{err}");
 }
 
