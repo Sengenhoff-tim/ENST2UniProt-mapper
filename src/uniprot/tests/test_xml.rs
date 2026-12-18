@@ -172,6 +172,53 @@ fn skips_entries_without_sequence() {
 }
 
 #[test]
+fn skips_entries_whose_sequence_is_not_ascii() {
+    // `&#201;` is 'É': the sequence is 5 bytes for 4 residues, so every
+    // position/slice arithmetic that counts residues as bytes is off.
+    let entries = [
+        r#"<entry><accession>P1</accession><sequence>MAC&#201;</sequence></entry>"#.to_string(),
+        minimal_entry_xml("P2", ""),
+    ];
+    assert_eq!(parse_with_excluded(&entries, &[]), ["P2"]);
+}
+
+#[test]
+fn keeps_sequences_made_of_every_amino_acid_code() {
+    // The 20 standard codes plus the ambiguity/rare codes B, J, O, U, X, Z.
+    let seq = "ACDEFGHIKLMNPQRSTVWYUOXBZJ";
+    let entry = parse_entry(&format!(
+        r#"<entry><accession>P1</accession><sequence>{seq}</sequence></entry>"#
+    ));
+    assert_eq!(entry.sequence, seq);
+}
+
+#[test]
+fn keeps_sequences_written_as_ascii_character_references() {
+    // `&#65;` is 'A': single-byte, so character references must keep working
+    // for sequences — only multi-byte ones are rejected.
+    let entry =
+        parse_entry(r#"<entry><accession>P1</accession><sequence>AC&#65;&#66;</sequence></entry>"#);
+    assert_eq!(entry.sequence, "ACAB");
+}
+
+#[test]
+fn keeps_entries_whose_text_outside_the_sequence_is_not_ascii() {
+    // Only `<sequence>` is checked: names and descriptions may legitimately
+    // carry accents (`&#246;` is 'ö').
+    let entry = parse_entry(&minimal_entry_xml(
+        "P1",
+        r#"<protein><recommendedName><fullName>T&#246;rsten &amp; S&#246;rg</fullName></recommendedName></protein>
+           <gene><name type="primary">TST</name></gene>"#,
+    ));
+    assert_eq!(
+        entry.protein_name.as_deref(),
+        Some("T\u{f6}rsten & S\u{f6}rg")
+    );
+    assert_eq!(entry.gene_name.as_deref(), Some("TST"));
+    assert_eq!(entry.sequence, SEQ);
+}
+
+#[test]
 fn ignores_unknown_elements_and_values() {
     let entry = parse_entry(&minimal_entry_xml(
         "P1",
@@ -223,4 +270,30 @@ fn unknown_entities_are_an_error() {
         format!("{err:#}").contains("unknown entity '&nbsp;'"),
         "{err:#}"
     );
+}
+
+#[test]
+fn a_nested_sequence_is_not_the_entry_sequence() {
+    // F-002 guard: elements are matched by their full path, not by their
+    // last segment. Text in `comment/isoform/sequence` must not make an
+    // entry look like it has a sequence, so this entry is skipped.
+    let entry = r#"<entry dataset="Swiss-Prot" created="2000-01-01" modified="2024-01-01" version="1">
+  <accession>P1</accession>
+  <comment type="alternative products">
+    <isoform><id>P1-2</id><sequence type="described">NOT_A_SEQUENCE</sequence></isoform>
+  </comment>
+</entry>"#;
+    assert!(parse_entries(&[entry.to_string()]).is_empty());
+}
+
+#[test]
+fn db_references_under_evidence_are_not_cross_references() {
+    // F-002 guard, Start side: `evidence/source/dbReference` (and its
+    // `molecule`) must not be treated as a top-level `dbReference`.
+    let entry = parse_entry(&minimal_entry_xml(
+        "P1",
+        r#"<evidence type="ECO:0000270" key="1"><source><dbReference type="Ensembl" id="ENST00000000009.1"><molecule id="P1-1"/></dbReference></source></evidence>"#,
+    ));
+    assert!(entry.ensembl_refs.is_empty());
+    assert!(entry.evidences.contains_key("1"));
 }

@@ -35,8 +35,10 @@ pub(super) fn extend_with_mapped_accessions<'a>(
 /// (FASTA, then API) so their variants are kept.
 ///
 /// The id mapping is assumed to be complete: an ENST is dropped (and logged)
-/// only if the mapping links it to an excluded accession. An ENST absent from
-/// the mapping has no UniProt identity and always gets its Ensembl entry.
+/// only if every accession it maps to is excluded. An ENST that also maps to a
+/// non-excluded accession keeps its Ensembl entry, so its sample variants are
+/// not lost when that other entry does not consume it. An ENST absent from the
+/// mapping has no UniProt identity and always gets its Ensembl entry.
 /// Sorted for stable output.
 pub(super) fn ensembl_fallback_candidates<'a>(
     variant_ensts: impl Iterator<Item = &'a EnsemblId>,
@@ -47,23 +49,21 @@ pub(super) fn ensembl_fallback_candidates<'a>(
     let mut result: Vec<EnsemblId> = variant_ensts
         .filter(|enst| !assigned.contains(*enst))
         .filter(|enst| {
-            let mapped_to = id_mapping
-                .get(*enst)
-                .into_iter()
-                .flatten()
-                .find(|id| excluded.contains(*id))
-                .cloned();
-            if let Some(id) = &mapped_to {
+            let mapped: &[UniProtCanonId] =
+                id_mapping.get(*enst).map(Vec::as_slice).unwrap_or_default();
+            let all_excluded = !mapped.is_empty() && mapped.iter().all(|id| excluded.contains(id));
+            if all_excluded {
+                let ids: Vec<&str> = mapped.iter().map(|id| id.as_str()).collect();
                 log_pipeline_event(
                     Stage::TranscriptMapping,
                     enst.as_str(),
                     &format!(
-                        "excluded from Ensembl fallback, mapped to excluded {}",
-                        id.as_str()
+                        "excluded from Ensembl fallback, all mapped accessions excluded ({})",
+                        ids.join(", ")
                     ),
                 );
             }
-            mapped_to.is_none()
+            !all_excluded
         })
         .cloned()
         .collect();

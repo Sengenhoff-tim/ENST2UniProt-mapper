@@ -26,7 +26,7 @@ fn missing_sequence_is_unchanged() {
 }
 
 #[test]
-fn ebi_del_becomes_missing_sequence() {
+fn del_becomes_missing_sequence() {
     let v = resolved(variant("v", 2, 2, Some("B"), Some("del")));
     assert_eq!(fields(&v), (2, 2, Some("B"), None));
 }

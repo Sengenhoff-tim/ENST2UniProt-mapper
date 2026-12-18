@@ -27,11 +27,11 @@ fn maps_unversioned_transcripts_to_canonical_accessions() {
 #[test]
 fn collects_several_accessions_per_transcript_without_duplicates() {
     let mapping = parse(
-        "P1\tEnsembl_TRS\tENST1.1\n\
-         P2\tEnsembl_TRS\tENST1.1\n\
-         P1-2\tEnsembl_TRS\tENST1.2\n",
+        "P11111\tEnsembl_TRS\tENST1.1\n\
+         P22222\tEnsembl_TRS\tENST1.1\n\
+         P11111-2\tEnsembl_TRS\tENST1.2\n",
     );
-    assert_eq!(accessions_of(&mapping, "ENST1"), ["P1", "P2"]);
+    assert_eq!(accessions_of(&mapping, "ENST1"), ["P11111", "P22222"]);
 }
 
 #[test]
@@ -51,14 +51,14 @@ fn uses_only_ensembl_transcript_lines() {
 #[test]
 fn skips_non_transcript_and_incomplete_lines() {
     let mapping = parse(
-        "P1\tEnsembl_TRS\tENSP00000000001\n\
-         P2\tENST2\n\
-         P2\n\
+        "P11111\tEnsembl_TRS\tENSP00000000001\n\
+         P22222\tENST2\n\
+         P22222\n\
          \n\
-         P3\tEnsembl_TRS\tENST3\n",
+         P33333\tEnsembl_TRS\tENST3\n",
     );
     assert_eq!(mapping.len(), 1);
-    assert_eq!(accessions_of(&mapping, "ENST3"), ["P3"]);
+    assert_eq!(accessions_of(&mapping, "ENST3"), ["P33333"]);
 }
 
 #[test]
@@ -80,4 +80,23 @@ fn reads_gzipped_files() {
 #[test]
 fn missing_file_is_an_error() {
     assert!(parse_idmapping(Path::new("/nonexistent/idmapping.dat")).is_err());
+}
+
+#[test]
+fn rejects_idmapping_lines_with_invalid_accessions() {
+    let mapping = parse(
+        "P11111 OR database:cc\tEnsembl_TRS\tENST1.1\n\
+         P22222\tEnsembl_TRS\tENST1.1\n",
+    );
+    assert_eq!(accessions_of(&mapping, "ENST1"), ["P22222"]);
+}
+
+#[test]
+fn maps_valid_accessions_including_isoforms() {
+    let mapping = parse(
+        "P62258-2\tEnsembl_TRS\tENST00000571732.5\n\
+         Q9Y6K9\tEnsembl_TRS\tENST2.1\n",
+    );
+    assert_eq!(accessions_of(&mapping, "ENST00000571732"), ["P62258"]);
+    assert_eq!(accessions_of(&mapping, "ENST2"), ["Q9Y6K9"]);
 }

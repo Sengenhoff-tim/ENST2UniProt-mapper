@@ -8,7 +8,6 @@
 //          [--output <out.txt>] [--log-dir <dir>] [--uniprot-api-fallback] [--ensembl-api-fallback]
 
 mod cli;
-//mod ebi;
 mod ensembl;
 mod format;
 mod isoform;
@@ -90,9 +89,7 @@ async fn main() -> Result<()> {
         uniprot_api_fallback: args.uniprot_api_fallback,
         ensembl_fasta: args.ensembl_fasta,
         ensembl_api_fallback: args.ensembl_api_fallback,
-        //source_types: args.source_type.into_iter().filter(|s| !s.is_empty()).collect(),
         retry_config,
-        //ebi_variants_enabled: args.ebi_variants,
         uniprot_variants_enabled: args.include_uniprot_variants,
     })
     .await;

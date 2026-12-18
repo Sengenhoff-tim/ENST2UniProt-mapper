@@ -30,8 +30,7 @@ pub(crate) struct Cli {
     pub(crate) exclude_accessions: Option<PathBuf>,
 
     /// ENST sample variant file. If omitted, no ENST-derived sample variants
-    /// are included (only UniProt/EBI variants, per --include-uniprot-variants /
-    /// --ebi-variants).
+    /// are included (only UniProt variants, per --include-uniprot-variants).
     #[arg(long, value_name = "FILE")]
     pub(crate) sample_variants: Option<PathBuf>,
 
@@ -39,21 +38,9 @@ pub(crate) struct Cli {
     #[arg(long, value_name = "FILE")]
     pub(crate) output: PathBuf,
 
-    /// Filter EBI variants by sourceType (comma-separated, up to 2).
-    /// Allowed values: uniprot, large scale study, mixed, clinvar, nci-tcga,
-    /// cosmic curated, ensembl, gnomad, topmed, exac.
-    #[arg(long, value_delimiter = ',', default_value = "")]
-    pub(crate) source_type: Vec<String>,
-
-    /// Whether to fetch and include EBI-derived variants. Disabled by default;
-    /// if false, EBI is never queried and only UniProt/ENST-derived variants are used.
-    /// Can be used as flag (--ebi-variants) or with explicit value (--ebi-variants=true/false).
-    #[arg(long, default_value_t = false, value_parser = clap::value_parser!(bool), action = clap::ArgAction::Set, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
-    pub(crate) ebi_variants: bool,
-
     /// Whether to include UniProt-annotated variants. If false, UniProt's own
-    /// variant annotations are excluded (ENST/EBI-derived variants from other
-    /// sources are unaffected by this flag).
+    /// variant annotations are excluded (ENST-derived sample variants are
+    /// unaffected by this flag).
     /// Can be used as flag (--include-uniprot-variants) or with explicit value (--include-uniprot-variants=true/false).
     #[arg(long, default_value_t = true, value_parser = clap::value_parser!(bool), action = clap::ArgAction::Set, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub(crate) include_uniprot_variants: bool,
@@ -91,7 +78,7 @@ pub(crate) struct Cli {
     pub(crate) log_dir: PathBuf,
 
     /// Per-request timeout, in seconds, for outgoing REST calls (UniProt,
-    /// EBI, Ensembl). Covers connect + write + read for a single attempt;
+    /// Ensembl). Covers connect + write + read for a single attempt;
     /// each attempt is retried independently on failure.
     #[arg(long, default_value_t = DEFAULT_TIMEOUT_SECS)]
     pub(crate) api_timeout_secs: u64,

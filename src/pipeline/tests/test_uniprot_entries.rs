@@ -18,7 +18,7 @@ fn sample_variants() -> HashMap<EnsemblId, Vec<Variant>> {
 
 fn context(uniprot_variants_enabled: bool) -> EntryContext {
     EntryContext {
-        sample_variants: Arc::new(sample_variants()),
+        sample_variants: sample_variants(),
         uniprot_variants_enabled,
     }
 }
@@ -71,38 +71,32 @@ fn transcripts_of_unreconstructed_isoforms_are_not_consumed() {
     assert_eq!(sorted(&consumed), [EnsemblId::new("ENST00000000003")]);
 }
 
-#[tokio::test]
-async fn uniprot_variants_are_included_only_when_enabled() {
+#[test]
+fn uniprot_variants_are_included_only_when_enabled() {
     let id = UniProtCanonId::new("P99999");
-    let (with, _) = process_entry(&id, rich_entry(), context(true))
-        .await
-        .unwrap();
-    let (without, _) = process_entry(&id, rich_entry(), context(false))
-        .await
-        .unwrap();
+    let (with, _) = process_entry(&id, rich_entry(), &context(true)).unwrap();
+    let (without, _) = process_entry(&id, rich_entry(), &context(false)).unwrap();
     assert!(with.contains("/id=\"VAR_000001\""));
     assert!(!without.contains("/id=\"VAR_000001\""));
     assert!(without.contains("/id=\"s3\""));
 }
 
-#[tokio::test]
-async fn identical_sample_and_uniprot_variants_are_merged() {
+#[test]
+fn identical_sample_and_uniprot_variants_are_merged() {
     let id = UniProtCanonId::new("P99999");
     let mut ctx = context(true);
     // Same change as VAR_000001 (9 K -> E), via the canonical transcript.
-    ctx.sample_variants = Arc::new(
-        [(
-            EnsemblId::new("ENST00000000003"),
-            vec![variant("s3", 9, 9, Some("K"), Some("E"))],
-        )]
-        .into(),
-    );
-    let (line, _) = process_entry(&id, rich_entry(), ctx).await.unwrap();
+    ctx.sample_variants = [(
+        EnsemblId::new("ENST00000000003"),
+        vec![variant("s3", 9, 9, Some("K"), Some("E"))],
+    )]
+    .into();
+    let (line, _) = process_entry(&id, rich_entry(), &ctx).unwrap();
     assert!(line.contains("/id=\"s3_VAR_000001\""), "{line}");
 }
 
-#[tokio::test]
-async fn process_entries_writes_in_input_order_and_reports_consumed_transcripts() {
+#[test]
+fn process_entries_writes_in_input_order_and_reports_consumed_transcripts() {
     let entries: Vec<(UniProtCanonId, UniProtEntry)> = ["P3", "P1", "P2"]
         .into_iter()
         .map(|a| {
@@ -115,9 +109,7 @@ async fn process_entries_writes_in_input_order_and_reports_consumed_transcripts(
         .collect();
     let mut out = Vec::new();
 
-    let consumed = process_entries(&mut out, entries, context(true))
-        .await
-        .unwrap();
+    let consumed = process_entries(&mut out, entries, &context(true)).unwrap();
 
     let out = String::from_utf8(out).unwrap();
     let ids: Vec<&str> = out
@@ -139,8 +131,8 @@ fn failed_entries_are_skipped_without_output() {
     assert!(consumed.is_empty());
 }
 
-#[tokio::test]
-async fn uniprot_variants_are_resolved_against_their_sequence() {
+#[test]
+fn uniprot_variants_are_resolved_against_their_sequence() {
     let id = UniProtCanonId::new("P11111");
     let body = r#"<feature type="sequence variant" id="VAR_OK"><original>C</original><variation>W</variation><location><position position="2"/></location></feature>
   <feature type="sequence variant" id="VAR_REF"><original>W</original><variation>C</variation><location><position position="2"/></location></feature>
@@ -148,7 +140,7 @@ async fn uniprot_variants_are_resolved_against_their_sequence() {
   <feature type="sequence variant" id="VAR_STOP"><original>R</original><variation>*</variation><location><position position="15"/></location></feature>
   <feature type="sequence variant" id="VAR_ISO"><original>A</original><variation>C</variation><location sequence="P11111-3"><position position="1"/></location></feature>"#;
     let entry = parse_entry(&minimal_entry_xml("P11111", body));
-    let (line, _) = process_entry(&id, entry, context(true)).await.unwrap();
+    let (line, _) = process_entry(&id, entry, &context(true)).unwrap();
 
     assert!(line.contains("/id=\"VAR_OK\""));
     // reference mismatch, end past the sequence, isoform without a sequence

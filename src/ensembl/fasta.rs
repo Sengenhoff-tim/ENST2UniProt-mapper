@@ -5,7 +5,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use tracing::{info, warn};
 
-use crate::shared_types::{EnsemblId, Sequence};
+use crate::shared_types::{EnsemblId, Sequence, is_single_byte};
 use crate::util::open_maybe_gz;
 
 use super::sequence::strip_stop_codon;
@@ -52,6 +52,16 @@ pub(crate) fn load_ensembl_fasta(
                 return;
             }
             let seq = strip_stop_codon(id.as_str(), seq);
+            if !is_single_byte(&seq) {
+                warn!(
+                    stage = STAGE,
+                    rejected = true,
+                    "{}: skipped FASTA record for {}: sequence contains non-ASCII characters",
+                    path.display(),
+                    id.as_str()
+                );
+                return;
+            }
             sequences.insert(id, Sequence::new(seq));
         }
     };

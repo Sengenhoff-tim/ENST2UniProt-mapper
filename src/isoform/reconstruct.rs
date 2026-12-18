@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::shared_types::{Sequence, UniProtIsoId};
 use crate::uniprot::{Feature, Isoform, IsoformSequenceType, UniProtEntry};
 
@@ -38,8 +40,17 @@ impl UniProtEntry {
 
         match &iso.sequence_type {
             IsoformSequenceType::Described => {
-                let features: Vec<&Feature> = iso
+                // Deduplicate the referenced VSP ids, preserving order: a
+                // repeated id would otherwise resolve to the same feature
+                // twice and corrupt the reconstructed sequence (F-004).
+                let mut seen = HashSet::new();
+                let unique_ids: Vec<&String> = iso
                     .vsp_ids
+                    .iter()
+                    .filter(|id| seen.insert(id.as_str()))
+                    .collect();
+
+                let features: Vec<&Feature> = unique_ids
                     .iter()
                     .filter_map(|id| {
                         self.var_seq_features()
@@ -47,10 +58,10 @@ impl UniProtEntry {
                     })
                     .collect();
 
-                if iso.vsp_ids.is_empty() || features.len() != iso.vsp_ids.len() {
+                if unique_ids.is_empty() || features.len() != unique_ids.len() {
                     return skip(&format!(
                         "skipped, isoform references {} VSP id(s) but only {} were found among this entry's splice variant features",
-                        iso.vsp_ids.len(),
+                        unique_ids.len(),
                         features.len()
                     ));
                 }

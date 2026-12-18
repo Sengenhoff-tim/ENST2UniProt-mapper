@@ -13,7 +13,7 @@ use quick_xml::events::{BytesEnd, BytesRef, BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use tracing::{info, warn};
 
-use crate::shared_types::UniProtCanonId;
+use crate::shared_types::{UniProtCanonId, is_single_byte};
 use crate::util::open_maybe_gz;
 
 use super::entries::UniProtEntries;
@@ -128,8 +128,12 @@ fn parse_entry<B: BufRead>(
     let mut entry = UniProtEntry::default();
     let mut buf = Vec::new();
 
-    // Element names from (excluding) <entry> down to the current element.
-    let mut path: Vec<String> = Vec::new();
+    // Element names from (excluding) <entry> down to the current element,
+    // slash-joined into one String that is extended/truncated in place, so
+    // matching an event against its path costs no allocation (F-002). XML
+    // element names cannot contain '/', so truncating at the last '/' pops
+    // one level.
+    let mut path = String::new();
     // Text content of the innermost element.
     let mut text = String::new();
 
@@ -146,8 +150,11 @@ fn parse_entry<B: BufRead>(
         match xml.read_event_into(&mut buf)? {
             Event::Start(e) => {
                 text.clear();
-                path.push(e.local_name().as_ref().to_string());
-                match path.join("/").as_str() {
+                if !path.is_empty() {
+                    path.push('/');
+                }
+                path.push_str(e.local_name().as_ref());
+                match path.as_str() {
                     "gene" => gene_count += 1,
                     "gene/name" => {
                         capture_gene_name = gene_count == 1
@@ -263,7 +270,7 @@ fn parse_entry<B: BufRead>(
             Event::GeneralRef(r) => push_reference(&mut text, &r)?,
             Event::End(_) if path.is_empty() => break, // </entry>
             Event::End(_) => {
-                match path.join("/").as_str() {
+                match path.as_str() {
                     "accession" => {
                         entry.accessions.push(take_trimmed(&mut text));
                         if entry.accessions.len() == 1
@@ -325,7 +332,10 @@ fn parse_entry<B: BufRead>(
                     }
                     _ => {}
                 }
-                path.pop();
+                match path.rfind('/') {
+                    Some(pos) => path.truncate(pos),
+                    None => path.clear(),
+                }
                 text.clear();
             }
             Event::Eof => bail!("unexpected end of file inside <entry>"),
@@ -346,6 +356,15 @@ fn parse_entry<B: BufRead>(
             stage = STAGE,
             rejected = true,
             "{}: skipped UniProt entry without <sequence>",
+            entry.primary_accession()
+        );
+        return Ok(None);
+    }
+    if !is_single_byte(&entry.sequence) {
+        warn!(
+            stage = STAGE,
+            rejected = true,
+            "{}: skipped UniProt entry whose <sequence> contains non-ASCII characters",
             entry.primary_accession()
         );
         return Ok(None);
@@ -391,3 +410,7 @@ fn position(e: &BytesStart) -> Result<Option<usize>> {
 #[cfg(test)]
 #[path = "tests/test_xml.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/test_xml_alloc.rs"]
+mod tests_alloc;

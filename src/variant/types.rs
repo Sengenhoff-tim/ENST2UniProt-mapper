@@ -40,7 +40,7 @@ impl std::hash::Hash for Variant {
 }
 
 /// Compact one-line form used in logs and error messages, e.g.
-/// `EBI:1929:G (canonical:1929-1929 G>W)`. A `-` stands for a `None` field.
+/// `VAR_012345 (canonical:1929-1929 G>W)`. A `-` stands for a `None` field.
 impl fmt::Display for Variant {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let isoform = self

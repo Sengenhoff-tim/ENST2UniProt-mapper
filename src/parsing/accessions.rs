@@ -4,7 +4,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use crate::shared_types::{UniProtCanonId, UniProtId};
+use crate::shared_types::{UniProtCanonId, UniProtId, is_valid_accession};
 
 use super::log::{Stage, log_line_event, log_line_rejection};
 
@@ -60,22 +60,29 @@ pub(crate) fn parse_exclude_list(path: &Path) -> Result<HashSet<UniProtCanonId>>
 }
 
 /// The non-blank lines of `path`, trimmed and classified, each with its
-/// `<path>:<line>` location.
+/// `<path>:<line>` location. Lines that are not a valid UniProt accession are
+/// logged as rejected and skipped, so they never reach the REST query URL.
 fn read_accessions(path: &Path) -> Result<Vec<(String, UniProtId)>> {
     let content = fs::read_to_string(path)
         .with_context(|| format!("failed to read accession list '{}'", path.display()))?;
-    Ok(content
-        .lines()
-        .enumerate()
-        .map(|(line_no, line)| (line_no, line.trim()))
-        .filter(|(_, line)| !line.is_empty())
-        .map(|(line_no, line)| {
-            (
-                format!("{}:{}", path.display(), line_no + 1),
-                UniProtId::from_accession(line),
-            )
-        })
-        .collect())
+    let mut accessions = Vec::new();
+    for (line_no, line) in content.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let location = format!("{}:{}", path.display(), line_no + 1);
+        if !is_valid_accession(line) {
+            log_line_rejection(
+                Stage::AccessionList,
+                &location,
+                &format!("ignored, '{line}' is not a valid UniProt accession"),
+            );
+            continue;
+        }
+        accessions.push((location, UniProtId::from_accession(line)));
+    }
+    Ok(accessions)
 }
 
 #[cfg(test)]

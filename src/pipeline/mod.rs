@@ -9,10 +9,9 @@
 //!    cross-references
 //! 3) Build ENST→isoform mapping from cross-references per entry
 //! 4) Reconstruct isoform sequences by applying VAR_SEQ features to canonical
-//! 5) Optionally (disabled by default) fetch EBI variation data for all
-//!    canonical + isoform accessions
-//! 6) Join EBI variants with ENST-derived variants per isoform; write output
-//! 7) ENSTs unmapped to any UniProt entry → look up the sequence in the Ensembl
+//! 5) Join ENST-derived sample variants with UniProt variants per isoform;
+//!    write output
+//! 6) ENSTs unmapped to any UniProt entry → look up the sequence in the Ensembl
 //!    FASTA (optionally falling back to the Ensembl REST API); emit synthetic
 //!    flat-file entries
 
