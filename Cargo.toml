@@ -2,7 +2,7 @@
 name = "enst2uniprot-mapper"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.86"
+rust-version = "1.88"
 description = "Builds truncated UniProt flat files as input for ProtGraph"
 license = "Apache-2.0"
 repository = "https://github.com/Sengenhoff-tim/ENST2UniProt-mapper"

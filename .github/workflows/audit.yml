@@ -1,0 +1,26 @@
+name: Audit
+
+# Checks Cargo.lock against the RustSec advisory database.
+# Runs when the dependencies change, and weekly to catch advisories
+# published against dependencies that did not change. A failed scheduled
+# run is emailed to whoever last changed the cron line below.
+on:
+  push:
+    branches: [main]
+    paths: [Cargo.toml, Cargo.lock, .github/workflows/audit.yml]
+  pull_request:
+    paths: [Cargo.toml, Cargo.lock, .github/workflows/audit.yml]
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit
