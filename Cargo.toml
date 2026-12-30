@@ -19,7 +19,7 @@ tokio = { version = "1.53", features = ["rt-multi-thread", "macros", "time", "sy
 
 # Parsing and IO
 flate2 = "1.1"
-quick-xml = "0.42"
+quick-xml = "0.43"
 serde = { version = "1.0", features = ["derive"] }
 
 # Logging
