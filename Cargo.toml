@@ -1,11 +1,11 @@
 [package]
-name = "enst2uniprot-mapper"
-version = "0.1.0"
+name = "variants2uniprot"
+version = "0.1.0-dev"
 edition = "2024"
 rust-version = "1.88"
 description = "Builds truncated UniProt flat files as input for ProtGraph"
 license = "Apache-2.0"
-repository = "https://github.com/Sengenhoff-tim/ENST2UniProt-mapper"
+repository = "https://github.com/Sengenhoff-tim/variants2uniprot"
 
 [dependencies]
 # CLI and errors

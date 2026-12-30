@@ -3,7 +3,7 @@ use clap::Parser;
 use super::*;
 
 fn parse(extra: &[&str]) -> Cli {
-    let args = ["enst2uniprot-mapper", "--output", "out.txt"];
+    let args = ["variants2uniprot", "--output", "out.txt"];
     Cli::try_parse_from(args.iter().chain(extra)).expect("valid arguments")
 }
 
@@ -50,7 +50,7 @@ fn only_the_output_is_required() {
     assert_eq!(cli.output.to_str(), Some("out.txt"));
     assert!(cli.ensure_accessions.is_none() && cli.ensembl_idmapping.is_none());
     assert!(cli.uniprot_xml.is_none() && cli.sample_variants.is_none());
-    assert!(Cli::try_parse_from(["enst2uniprot-mapper"]).is_err());
+    assert!(Cli::try_parse_from(["variants2uniprot"]).is_err());
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn api_max_attempts_is_limited_to_1_through_20() {
     assert_eq!(parse(&["--api-max-attempts", "20"]).api_max_attempts, 20);
     for bad in ["0", "21"] {
         let args = [
-            "enst2uniprot-mapper",
+            "variants2uniprot",
             "--output",
             "o",
             "--api-max-attempts",
@@ -66,4 +66,17 @@ fn api_max_attempts_is_limited_to_1_through_20() {
         ];
         assert!(Cli::try_parse_from(args).is_err(), "{bad}");
     }
+}
+
+#[test]
+fn version_is_the_one_in_cargo_toml() {
+    let err = match Cli::try_parse_from(["variants2uniprot", "--version"]) {
+        Ok(_) => panic!("--version must not parse into a run"),
+        Err(err) => err,
+    };
+    assert_eq!(err.kind(), clap::error::ErrorKind::DisplayVersion);
+    assert_eq!(
+        err.to_string(),
+        format!("variants2uniprot {}\n", env!("CARGO_PKG_VERSION"))
+    );
 }

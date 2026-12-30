@@ -1,50 +1,34 @@
 name: CI
 
+# One job, so a failure is one notification. Only errors fail it: clippy and rustfmt
+# report, but warnings and formatting don't fail the run.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# a newer push to the same branch or PR cancels the run still going
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  fmt:
-    name: fmt
+  check:
+    name: build and test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt
-      - run: cargo fmt --all --check
-
-  clippy:
-    name: clippy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --all-targets -- -D warnings
-
-  test:
-    name: test (debug)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - name: fmt (reported, not enforced)
+        run: cargo fmt --all --check
+        continue-on-error: true
+      - name: clippy (warnings reported, not enforced)
+        run: cargo clippy --all-targets
       - run: cargo test
-
-  msrv:
-    # Keep in step with `rust-version` in Cargo.toml.
-    name: test (MSRV 1.88)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.88
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked

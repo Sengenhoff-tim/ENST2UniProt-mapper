@@ -1,17 +1,15 @@
 name: Audit
 
-# Checks Cargo.lock against the RustSec advisory database.
-# Runs when the dependencies change, and weekly to catch advisories
-# published against dependencies that did not change. A failed scheduled
-# run is emailed to whoever last changed the cron line below.
+# Checks Cargo.lock against the RustSec advisory database when the dependencies
+# change, or by hand. No schedule: a failed scheduled run emails whoever last changed
+# the workflow, every week. Advisories against unchanged dependencies reach the repo
+# through Dependabot security updates instead (enable them in the repo settings).
 on:
   push:
     branches: [main]
     paths: [Cargo.toml, Cargo.lock, .github/workflows/audit.yml]
   pull_request:
     paths: [Cargo.toml, Cargo.lock, .github/workflows/audit.yml]
-  schedule:
-    - cron: "0 6 * * 1" # Mondays 06:00 UTC
   workflow_dispatch:
 
 jobs:

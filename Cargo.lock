@@ -290,24 +290,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
-name = "enst2uniprot-mapper"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "flate2",
- "futures",
- "quick-xml",
- "reqwest",
- "serde",
- "tempfile",
- "tokio",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "errno"
 version = "0.3.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1678,6 +1660,24 @@ name = "valuable"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
+
+[[package]]
+name = "variants2uniprot"
+version = "0.1.0-dev"
+dependencies = [
+ "anyhow",
+ "clap",
+ "flate2",
+ "futures",
+ "quick-xml",
+ "reqwest",
+ "serde",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+]
 
 [[package]]
 name = "walkdir"
