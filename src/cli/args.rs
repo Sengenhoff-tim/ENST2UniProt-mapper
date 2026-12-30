@@ -7,7 +7,10 @@ use std::path::PathBuf;
 use crate::util::{DEFAULT_MAX_ATTEMPTS, DEFAULT_RETRY_BACKOFF_MS, DEFAULT_TIMEOUT_SECS};
 
 #[derive(clap::Parser)]
-#[command(about = "Builds truncated UniProt flat files as input for ProtGraph")]
+#[command(
+    version,
+    about = "Builds truncated UniProt flat files as input for ProtGraph"
+)]
 pub(crate) struct Cli {
     /// Accessions to ensure in the output, one per line, in addition to every
     /// entry of --uniprot-xml. Those not in the XML are fetched via

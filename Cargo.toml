@@ -1,6 +1,6 @@
 [package]
 name = "enst2uniprot-mapper"
-version = "0.1.0"
+version = "0.1.0-dev"
 edition = "2024"
 rust-version = "1.88"
 description = "Builds truncated UniProt flat files as input for ProtGraph"

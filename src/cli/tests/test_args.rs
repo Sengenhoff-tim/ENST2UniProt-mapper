@@ -67,3 +67,16 @@ fn api_max_attempts_is_limited_to_1_through_20() {
         assert!(Cli::try_parse_from(args).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn version_is_the_one_in_cargo_toml() {
+    let err = match Cli::try_parse_from(["enst2uniprot-mapper", "--version"]) {
+        Ok(_) => panic!("--version must not parse into a run"),
+        Err(err) => err,
+    };
+    assert_eq!(err.kind(), clap::error::ErrorKind::DisplayVersion);
+    assert_eq!(
+        err.to_string(),
+        format!("enst2uniprot-mapper {}\n", env!("CARGO_PKG_VERSION"))
+    );
+}
