@@ -1,4 +1,4 @@
-# ENST2UniProt-mapper
+# variants2uniprot
 
 Builds truncated UniProt flat files as input for [ProtGraph](https://github.com/mpc-bioinformatics/ProtGraph).
 
@@ -31,14 +31,14 @@ Sample-variant transcripts that no UniProt entry references get a synthetic entr
 cargo build --release
 ```
 
-The binary is written to `target/release/enst2uniprot-mapper`.
+The binary is written to `target/release/variants2uniprot`.
 
 ## Usage
 
 ### Minimal Example
 
 ```
-enst2uniprot-mapper \
+variants2uniprot \
   --ensure-accessions accessions.txt \
   --ensembl-idmapping HUMAN_9606_idmapping.dat.gz \
   --uniprot-xml UP000005640_9606.xml.gz \

@@ -2,7 +2,7 @@
 // to both stdout and a per-run log file in `--log-dir` (see
 // `init_logging` below). The workflow itself is described in `pipeline`.
 //
-// Usage: enst2uniprot-mapper --ensure-accessions <accessions.txt>
+// Usage: variants2uniprot --ensure-accessions <accessions.txt>
 //          --ensembl-idmapping <idmapping.dat[.gz]> --uniprot-xml <uniprot.xml[.gz]>
 //          [--ensembl-fasta <pep.fa[.gz]>] [--sample-variants <variants.txt>]
 //          [--output <out.txt>] [--log-dir <dir>] [--uniprot-api-fallback] [--ensembl-api-fallback]
