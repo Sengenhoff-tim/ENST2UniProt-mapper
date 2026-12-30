@@ -69,13 +69,13 @@ fn is_valid_base_accession(b: &[u8]) -> bool {
     let upper_or_digit = |c: u8| c.is_ascii_uppercase() || c.is_ascii_digit();
     match b {
         // [OPQ][0-9][A-Z0-9]{3}[0-9]
-        [b'O' | b'P' | b'Q', d, rest @ .., last] if b.len() == 6 => {
+        [b'O'..=b'Q', d, rest @ .., last] if b.len() == 6 => {
             d.is_ascii_digit() && rest.iter().all(|&c| upper_or_digit(c)) && last.is_ascii_digit()
         }
         // [A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2}
         [first, d, blocks @ ..] if b.len() == 6 || b.len() == 10 => {
             first.is_ascii_uppercase()
-                && !matches!(first, b'O' | b'P' | b'Q')
+                && !matches!(first, b'O'..=b'Q')
                 && d.is_ascii_digit()
                 && blocks.chunks(4).all(|block| {
                     block[0].is_ascii_uppercase()
